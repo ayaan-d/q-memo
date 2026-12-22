@@ -39,7 +39,7 @@
   async function loadWords() {
     $loading.classList.add('visible');
     try {
-      const resp = await fetch('data/words.json');
+      const resp = await fetch('data/words.json?v=3');
       words = await resp.json();
       await updateDeck();
       $loading.classList.remove('visible');
