@@ -8,6 +8,16 @@
   let quizMode = null;
   // false = blurred, true = revealed
   let revealed = false;
+  // IndoPak spelling of each word, in the same order as words. Loaded when first turned on.
+  let indopak = null;
+  let useIndopak = false;
+  // Which cards come up. groups[i] is the written form of word i; decks holds the word numbers of each form still in play.
+  let byFrequency = localStorage.getItem('q-memo-frequency') !== '0';
+  let skipCommon = localStorage.getItem('q-memo-skip-common') === '1';
+  let groups = null;
+  let common = null;
+  let pool = null;      // every word in play
+  let decks = null;     // the same words, one list per written form
 
   // ===== DOM =====
   const $arabic = document.getElementById('arabic');
@@ -19,6 +29,9 @@
   const $loading = document.getElementById('loading');
   const $btnAr = document.getElementById('btn-toggle-arabic');
   const $btnEn = document.getElementById('btn-toggle-english');
+  const $btnIndopak = document.getElementById('btn-indopak');
+  const $btnFrequency = document.getElementById('btn-frequency');
+  const $btnCommon = document.getElementById('btn-common');
   const $btnTheme = document.getElementById('btn-theme');
   const $hint = document.getElementById('hint');
 
@@ -28,6 +41,7 @@
     try {
       const resp = await fetch('data/words.json');
       words = await resp.json();
+      await updateDeck();
       $loading.classList.remove('visible');
       showNext();
     } catch (err) {
@@ -37,13 +51,65 @@
   }
 
   // ===== Random Word =====
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
   function getRandomIndex() {
-    if (words.length <= 1) return 0;
     let idx;
     do {
-      idx = Math.floor(Math.random() * words.length);
+      // By frequency: any word of the Quran, so repeated words come up more. Otherwise: any written form, then one of its places.
+      if (!pool) idx = Math.floor(Math.random() * words.length);
+      else idx = byFrequency ? pick(pool) : pick(pick(decks));
     } while (idx === currentIndex);
     return idx;
+  }
+
+  // Without either choice every word is in play, and data/groups.json isn't needed.
+  async function updateDeck() {
+    if (byFrequency && !skipCommon) {
+      pool = decks = null;
+    } else {
+      try {
+        if (!groups) {
+          const resp = await fetch('data/groups.json');
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          groups = data.g;
+          common = new Set(data.common);
+        }
+        const byForm = new Map();
+        pool = [];
+        groups.forEach((g, i) => {
+          if (skipCommon && common.has(g)) return;
+          pool.push(i);
+          if (byForm.has(g)) byForm.get(g).push(i); else byForm.set(g, [i]);
+        });
+        decks = [...byForm.values()];
+      } catch (err) {
+        console.error(err);
+        byFrequency = true;
+        skipCommon = false;
+        pool = decks = null;
+      }
+    }
+    $btnFrequency.setAttribute('aria-checked', byFrequency);
+    $btnCommon.setAttribute('aria-checked', skipCommon);
+  }
+
+  async function toggleFrequency() {
+    byFrequency = !byFrequency;
+    localStorage.setItem('q-memo-frequency', byFrequency ? '1' : '0');
+    $btnFrequency.setAttribute('aria-checked', byFrequency);
+    if (words.length) await updateDeck();
+  }
+
+  async function toggleCommon() {
+    skipCommon = !skipCommon;
+    localStorage.setItem('q-memo-skip-common', skipCommon ? '1' : '0');
+    $btnCommon.setAttribute('aria-checked', skipCommon);
+    if (!words.length) return;
+    await updateDeck();
+    // don't leave a word on screen that was just left out
+    if (skipCommon && currentIndex >= 0 && common.has(groups[currentIndex])) showNext();
   }
 
   function updateHint() {
@@ -71,9 +137,15 @@
     }
   }
 
+  function showArabic() {
+    const on = useIndopak && indopak !== null;
+    $arabic.classList.toggle('indopak', on);
+    if (currentIndex >= 0) $arabic.textContent = on ? indopak[currentIndex] : words[currentIndex].ar;
+  }
+
   function showWord() {
     const w = words[currentIndex];
-    $arabic.textContent = w.ar;
+    showArabic();
     $translit.textContent = w.tl || '';
     $english.textContent = w.en;
     $ref.textContent = `${w.s}:${w.a}:${w.w}`;
@@ -139,6 +211,27 @@
     updateHint();
   }
 
+  // ===== IndoPak Script =====
+  // The font and the text go together: the IndoPak font needs its own spelling.
+  async function setIndopak(on) {
+    useIndopak = on;
+    $btnIndopak.classList.toggle('active', on);
+    $btnIndopak.setAttribute('aria-pressed', on);
+    localStorage.setItem('q-memo-indopak', on ? '1' : '0');
+    if (on && !indopak) {
+      try {
+        const [resp] = await Promise.all([fetch('data/indopak.json'), document.fonts.load('46px IndoPak', 'ب')]);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        indopak = await resp.json();
+      } catch (err) {
+        console.error(err);
+        if (useIndopak) setIndopak(false);
+        return;
+      }
+    }
+    showArabic();
+  }
+
   function toggleTheme() {
     const html = document.documentElement;
     const current = html.getAttribute('data-theme');
@@ -153,10 +246,21 @@
 
   $btnAr.addEventListener('click', (e) => { e.stopPropagation(); setQuizMode('arabic'); });
   $btnEn.addEventListener('click', (e) => { e.stopPropagation(); setQuizMode('english'); });
+  $btnIndopak.addEventListener('click', (e) => { e.stopPropagation(); setIndopak(!useIndopak); });
   $btnTheme.addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
+
+  $btnFrequency.addEventListener('click', toggleFrequency);
+  $btnCommon.addEventListener('click', toggleCommon);
+
+  // The info circles open on hover (style.css); on a touch screen, a tap opens and closes them
+  document.addEventListener('click', (e) => {
+    const option = e.target.closest('.info')?.parentElement;
+    for (const o of document.querySelectorAll('.option')) o.classList.toggle('open', o === option && !o.classList.contains('open'));
+  });
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
       e.preventDefault();
       handleTap();
@@ -164,6 +268,14 @@
       setQuizMode('arabic');
     } else if (e.key === 'e' || e.key === 'E') {
       setQuizMode('english');
+    } else if (e.key === 'i' || e.key === 'I') {
+      setIndopak(!useIndopak);
+    } else if (e.key === 'f' || e.key === 'F') {
+      toggleFrequency();
+    } else if (e.key === 'c' || e.key === 'C') {
+      toggleCommon();
+    } else if (e.key === 'Escape') {
+      document.querySelectorAll('.option.open').forEach((o) => o.classList.remove('open'));
     } else if (e.key === 'd' || e.key === 'D') {
       toggleTheme();
     }
@@ -180,6 +292,10 @@
   $btnEn.classList.remove('active');
   $btnAr.classList.add('neutral');
   $btnEn.classList.add('neutral');
+
+  $btnFrequency.setAttribute('aria-checked', byFrequency);
+  $btnCommon.setAttribute('aria-checked', skipCommon);
+  if (localStorage.getItem('q-memo-indopak') === '1') setIndopak(true);
 
   loadWords();
 })();

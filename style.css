@@ -1,3 +1,9 @@
+@font-face {
+  font-family: 'IndoPak';
+  src: url(fonts/indopak-nastaleeq.woff2) format('woff2');
+  font-display: block;
+}
+
 /* ===== CSS Variables & Theming ===== */
 
 :root {
@@ -129,6 +135,10 @@ body {
   background: var(--pill-active-bg);
 }
 
+.pill.neutral.active {
+  color: var(--pill-active-text);
+}
+
 /* ===== Icon Button ===== */
 
 .icon-btn {
@@ -155,6 +165,126 @@ body {
 [data-theme="dark"] #icon-moon { display: block; }
 [data-theme="light"] #icon-sun { display: block; }
 [data-theme="light"] #icon-moon { display: none; }
+
+/* ===== Which Words Come Up ===== */
+
+#options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 20px;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+}
+
+.switch, .info {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font: 500 13px var(--font-sans);
+  height: 40px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.switch[aria-checked="true"] {
+  color: var(--text-primary);
+}
+
+.track {
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--pill-active-bg);
+  position: relative;
+  transition: background var(--transition);
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform var(--transition), background var(--transition);
+}
+
+.switch[aria-checked="true"] .track {
+  background: var(--text-translit);
+}
+
+.switch[aria-checked="true"] .track::after {
+  transform: translateX(14px);
+  background: var(--bg-card);
+}
+
+.info {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  opacity: 0.7;
+}
+
+.info:hover, .option.open .info {
+  opacity: 1;
+}
+
+.switch:focus-visible, .info:focus-visible {
+  outline: 2px solid var(--text-translit);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+/* centred under the row, so it never runs off a narrow screen */
+.tip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px auto 0;
+  width: fit-content;
+  max-width: 340px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-hover);
+  border: 1px solid var(--pill-active-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0.15s;
+}
+
+.info:focus-visible + .tip, .option.open .tip {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .info:hover + .tip {
+    visibility: visible;
+    opacity: 1;
+  }
+}
 
 /* ===== Card Area ===== */
 
@@ -204,6 +334,13 @@ body {
   line-height: 1.5;
   color: var(--text-arabic);
   direction: rtl;
+}
+
+.arabic-text.indopak {
+  font-family: 'IndoPak', var(--font-arabic);
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 2.1;
 }
 
 .translit-text {
@@ -295,6 +432,12 @@ body {
 
 /* ===== Responsive ===== */
 
+@media (max-width: 360px) {
+  .pill {
+    padding: 6px 11px;
+  }
+}
+
 @media (max-width: 480px) {
   #app {
     padding: 0 16px;
@@ -308,6 +451,10 @@ body {
   
   .arabic-text {
     font-size: 34px;
+  }
+
+  .arabic-text.indopak {
+    font-size: 38px;
   }
   
   .translit-text {

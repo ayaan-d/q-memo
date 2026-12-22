@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <div id="app">
@@ -16,6 +16,7 @@
     <header id="topbar">
       <span id="logo">Q-Memo</span>
       <div id="controls">
+        <button id="btn-indopak" class="pill neutral" title="IndoPak script" aria-pressed="false">IndoPak</button>
         <button id="btn-toggle-arabic" class="pill neutral" title="Hide Arabic">عربي</button>
         <button id="btn-toggle-english" class="pill neutral" title="Hide English">EN</button>
         <button id="btn-theme" class="icon-btn" title="Toggle theme" aria-label="Toggle light/dark mode">
@@ -24,6 +25,19 @@
         </button>
       </div>
     </header>
+
+    <div id="options">
+      <div class="option">
+        <button id="btn-frequency" class="switch" role="switch" aria-checked="false"><span class="track"></span>By frequency</button>
+        <button class="info" aria-label="About By frequency" aria-describedby="tip-frequency"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+        <div id="tip-frequency" class="tip" role="tooltip"><b>On:</b> words that appear more often in the Quran come up more often.<br><b>Off:</b> every different word has the same chance.</div>
+      </div>
+      <div class="option">
+        <button id="btn-common" class="switch" role="switch" aria-checked="false"><span class="track"></span>Skip common words</button>
+        <button class="info" aria-label="About Skip common words" aria-describedby="tip-common"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+        <div id="tip-common" class="tip" role="tooltip">Leaves out <b>function words</b>: small grammar words like “and”, “from”, “in”, “not”, “he”, “this”, “who” and “was”. They are about a third of all the words in the Quran.</div>
+      </div>
+    </div>
 
     <!-- Main card area -->
     <main id="card-area" role="button" tabindex="0" aria-label="Click for next word">
@@ -38,6 +52,6 @@
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
