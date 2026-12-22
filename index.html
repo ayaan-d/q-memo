@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div id="app">
@@ -33,9 +33,24 @@
         <div id="tip-frequency" class="tip" role="tooltip">Shows words based on how often they appear in the Quran.</div>
       </div>
       <div class="option">
-        <button id="btn-common" class="switch" role="switch" aria-checked="false"><span class="track"></span>Skip function words</button>
-        <button class="info" aria-label="About Skip function words" aria-describedby="tip-common"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
-        <div id="tip-common" class="tip" role="tooltip">Leaves out small grammar words like “and”, “from”, “in”, “not”, “he”, “this”, “who” and “was”. They are about a third of all the words in the Quran.</div>
+        <button id="btn-top" class="switch" role="switch" aria-checked="false"><span class="track"></span>Top 500 words</button>
+        <button class="info" aria-label="About Top 500 words" aria-describedby="tip-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+        <div id="tip-top" class="tip" role="tooltip">The 500 words that appear most often in the Quran, not counting function words.</div>
+      </div>
+      <div class="option">
+        <button id="btn-skip" class="switch" role="switch" aria-checked="false"><span class="track"></span>Skip function words</button>
+        <button class="info" aria-label="About Skip function words" aria-describedby="tip-skip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+        <div id="tip-skip" class="tip" role="tooltip">Leaves out small grammar words like “and”, “from”, “in”, “not”, “he”, “this”, “who” and “was”. They are about a third of all the words in the Quran.</div>
+      </div>
+      <div class="option">
+        <button id="btn-only" class="switch" role="switch" aria-checked="false"><span class="track"></span>Only function words</button>
+        <button class="info" aria-label="About Only function words" aria-describedby="tip-only"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+        <div id="tip-only" class="tip" role="tooltip">Shows only the small grammar words, like “and”, “from”, “in”, “not”, “he”, “this”, “who” and “was”.</div>
+      </div>
+      <div class="option">
+        <button id="btn-names" class="switch" role="switch" aria-checked="false"><span class="track"></span>99 names of Allah</button>
+        <button class="info" aria-label="About 99 names of Allah" aria-describedby="tip-names"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+        <div id="tip-names" class="tip" role="tooltip">Shows only the 99 names of Allah, each with its meaning. The other choices come back when you turn this off.</div>
       </div>
     </div>
 
@@ -52,6 +67,6 @@
     </main>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

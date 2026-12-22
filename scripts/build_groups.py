@@ -1,7 +1,8 @@
-"""Build data/groups.json from data/words.json, for the "Frequency" and "Skip function words" switches.
+"""Build data/groups.json from data/words.json, for the switches that choose which words come up.
 
-Usage: python scripts/build_groups.py   (add -v to list the words that count as common)
-Output: {"g": [group of each word, in the order of words.json], "common": [groups that are function words]}
+Usage: python scripts/build_groups.py   (add -v to list the function words)
+Output: {"g": [group of each word, in the order of words.json], "common": [groups that are function words],
+"top": [the 500 most frequent other groups]}
 A group is one written form: the same letters and vowels, ignoring pause marks and recitation signs.
 Function words are the small grammar words: from, in, and not, he, those who, this, if, when, was...
 """
@@ -57,7 +58,8 @@ if __name__ == "__main__":
     forms = [form(w["ar"]) for w in words]
     ids = {f: i for i, f in enumerate(dict.fromkeys(forms))}
     common = [i for f, i in ids.items() if COMMON.fullmatch(f) and f not in NOT]
-    out = {"g": [ids[f] for f in forms], "common": common}
+    top = [ids[f] for f, _ in collections.Counter(forms).most_common() if ids[f] not in set(common)][:500]
+    out = {"g": [ids[f] for f in forms], "common": common, "top": top}
     (DATA / "groups.json").write_text(json.dumps(out, separators=(",", ":")), "utf8", newline="\n")
     count, isc = collections.Counter(forms), set(common)
     print(f"{len(ids)} forms; {len(common)} are function words, {sum(count[f] for f, i in ids.items() if i in isc)} of {len(words)} words")

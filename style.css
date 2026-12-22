@@ -251,6 +251,10 @@ body {
   border-radius: 10px;
 }
 
+#options.names-only .option:not(:last-child) {
+  display: none;
+}
+
 /* centred under the row, so it never runs off a narrow screen */
 .tip {
   position: absolute;

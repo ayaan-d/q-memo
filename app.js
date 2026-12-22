@@ -13,11 +13,16 @@
   let useIndopak = false;
   // Which cards come up. groups[i] is the written form of word i; decks holds the word numbers of each form still in play.
   let byFrequency = localStorage.getItem('q-memo-frequency') !== '0';
-  let skipCommon = localStorage.getItem('q-memo-skip-common') === '1';
+  // 'top' | 'skip' | 'only' | null: one choice of words at a time
+  let choice = localStorage.getItem('q-memo-choice') || (localStorage.getItem('q-memo-skip-common') === '1' ? 'skip' : null);
   let groups = null;
-  let common = null;
+  let inChoice = null;   // choice -> whether word i belongs to it
   let pool = null;      // every word in play
   let decks = null;     // the same words, one list per written form
+  // The 99 names of Allah are a list of their own (data/names.json) and put the other choices aside
+  let namesOn = localStorage.getItem('q-memo-names') === '1';
+  let names = null;
+  const cards = () => (namesOn && names ? names : words);
 
   // ===== DOM =====
   const $arabic = document.getElementById('arabic');
@@ -31,7 +36,9 @@
   const $btnEn = document.getElementById('btn-toggle-english');
   const $btnIndopak = document.getElementById('btn-indopak');
   const $btnFrequency = document.getElementById('btn-frequency');
-  const $btnCommon = document.getElementById('btn-common');
+  const $choices = Object.fromEntries(['top', 'skip', 'only'].map((c) => [c, document.getElementById('btn-' + c)]));
+  const $btnNames = document.getElementById('btn-names');
+  const $options = document.getElementById('options');
   const $btnTheme = document.getElementById('btn-theme');
   const $hint = document.getElementById('hint');
 
@@ -42,6 +49,7 @@
       const resp = await fetch('data/words.json?v=3');
       words = await resp.json();
       await updateDeck();
+      if (namesOn) await loadNames();
       $loading.classList.remove('visible');
       showNext();
     } catch (err) {
@@ -57,7 +65,8 @@
     let idx;
     do {
       // By frequency: any word of the Quran, so repeated words come up more. Otherwise: any written form, then one of its places.
-      if (!pool) idx = Math.floor(Math.random() * words.length);
+      if (cards() === names) idx = Math.floor(Math.random() * names.length);
+      else if (!pool) idx = Math.floor(Math.random() * words.length);
       else idx = byFrequency ? pick(pool) : pick(pick(decks));
     } while (idx === currentIndex);
     return idx;
@@ -65,21 +74,26 @@
 
   // Without either choice every word is in play, and data/groups.json isn't needed.
   async function updateDeck() {
-    if (byFrequency && !skipCommon) {
+    if (byFrequency && !choice) {
       pool = decks = null;
     } else {
       try {
         if (!groups) {
-          const resp = await fetch('data/groups.json');
+          const resp = await fetch('data/groups.json?v=4');
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const data = await resp.json();
           groups = data.g;
-          common = new Set(data.common);
+          const common = new Set(data.common), top = new Set(data.top);
+          inChoice = {
+            top: (i) => top.has(groups[i]),
+            skip: (i) => !common.has(groups[i]),
+            only: (i) => common.has(groups[i]),
+          };
         }
         const byForm = new Map();
         pool = [];
         groups.forEach((g, i) => {
-          if (skipCommon && common.has(g)) return;
+          if (choice && !inChoice[choice](i)) return;
           pool.push(i);
           if (byForm.has(g)) byForm.get(g).push(i); else byForm.set(g, [i]);
         });
@@ -87,29 +101,61 @@
       } catch (err) {
         console.error(err);
         byFrequency = true;
-        skipCommon = false;
+        choice = null;
         pool = decks = null;
       }
     }
+    showSwitches();
+  }
+
+  function showSwitches() {
+    $btnNames.setAttribute('aria-checked', namesOn);
+    $options.classList.toggle('names-only', namesOn);
     $btnFrequency.setAttribute('aria-checked', byFrequency);
-    $btnCommon.setAttribute('aria-checked', skipCommon);
+    for (const [c, b] of Object.entries($choices)) b.setAttribute('aria-checked', c === choice);
   }
 
   async function toggleFrequency() {
     byFrequency = !byFrequency;
     localStorage.setItem('q-memo-frequency', byFrequency ? '1' : '0');
-    $btnFrequency.setAttribute('aria-checked', byFrequency);
+    showSwitches();
     if (words.length) await updateDeck();
   }
 
-  async function toggleCommon() {
-    skipCommon = !skipCommon;
-    localStorage.setItem('q-memo-skip-common', skipCommon ? '1' : '0');
-    $btnCommon.setAttribute('aria-checked', skipCommon);
+  async function loadNames() {
+    try {
+      if (!names) {
+        const resp = await fetch('data/names.json');
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        names = await resp.json();
+      }
+    } catch (err) {
+      console.error(err);
+      namesOn = false;
+      showSwitches();
+    }
+  }
+
+  async function toggleNames() {
+    namesOn = !namesOn;
+    localStorage.setItem('q-memo-names', namesOn ? '1' : '0');
+    showSwitches();
+    if (namesOn) await loadNames();
+    if (!words.length) return;
+    currentIndex = -1;
+    showNext();
+  }
+
+  // turning one on turns the others off
+  async function toggleChoice(c) {
+    choice = choice === c ? null : c;
+    localStorage.removeItem('q-memo-skip-common');
+    if (choice) localStorage.setItem('q-memo-choice', choice); else localStorage.removeItem('q-memo-choice');
+    showSwitches();
     if (!words.length) return;
     await updateDeck();
     // don't leave a word on screen that was just left out
-    if (skipCommon && currentIndex >= 0 && common.has(groups[currentIndex])) showNext();
+    if (choice && currentIndex >= 0 && !inChoice[choice](currentIndex)) showNext();
   }
 
   function updateHint() {
@@ -140,15 +186,15 @@
   function showArabic() {
     const on = useIndopak && indopak !== null;
     $arabic.classList.toggle('indopak', on);
-    if (currentIndex >= 0) $arabic.textContent = on ? indopak[currentIndex] : words[currentIndex].ar;
+    if (currentIndex >= 0) $arabic.textContent = cards() === names ? names[currentIndex][on ? 'ip' : 'ar'] : on ? indopak[currentIndex] : words[currentIndex].ar;
   }
 
   function showWord() {
-    const w = words[currentIndex];
+    const w = cards()[currentIndex];
     showArabic();
     $translit.textContent = w.tl || '';
     $english.textContent = w.en;
-    $ref.textContent = `${w.s}:${w.a}:${w.w}`;
+    $ref.textContent = w.s ? `${w.s}:${w.a}:${w.w}` : `${currentIndex + 1} of ${names.length}${w.ref ? ` · Quran ${w.ref}` : ''}`;
 
     revealed = false;
     applyBlur();
@@ -250,7 +296,8 @@
   $btnTheme.addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
 
   $btnFrequency.addEventListener('click', toggleFrequency);
-  $btnCommon.addEventListener('click', toggleCommon);
+  for (const [c, b] of Object.entries($choices)) b.addEventListener('click', () => toggleChoice(c));
+  $btnNames.addEventListener('click', toggleNames);
 
   // The info circles open on hover (style.css); on a touch screen, a tap opens and closes them
   document.addEventListener('click', (e) => {
@@ -270,10 +317,14 @@
       setQuizMode('english');
     } else if (e.key === 'i' || e.key === 'I') {
       setIndopak(!useIndopak);
+    } else if (e.key === 'n' || e.key === 'N') {
+      toggleNames();
+    } else if (namesOn && 'ftco'.includes(e.key.toLowerCase())) {
+      // those switches are put aside while the names are on
     } else if (e.key === 'f' || e.key === 'F') {
       toggleFrequency();
-    } else if (e.key === 'c' || e.key === 'C') {
-      toggleCommon();
+    } else if ('tco'.includes(e.key.toLowerCase())) {
+      toggleChoice({ t: 'top', c: 'skip', o: 'only' }[e.key.toLowerCase()]);
     } else if (e.key === 'Escape') {
       document.querySelectorAll('.option.open').forEach((o) => o.classList.remove('open'));
     } else if (e.key === 'd' || e.key === 'D') {
@@ -293,8 +344,7 @@
   $btnAr.classList.add('neutral');
   $btnEn.classList.add('neutral');
 
-  $btnFrequency.setAttribute('aria-checked', byFrequency);
-  $btnCommon.setAttribute('aria-checked', skipCommon);
+  showSwitches();
   if (localStorage.getItem('q-memo-indopak') === '1') setIndopak(true);
 
   loadWords();
