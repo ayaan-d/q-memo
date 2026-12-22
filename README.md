@@ -6,11 +6,11 @@ Flashcards for learning Quran vocabulary, one word at a time.
 - Quiz mode: hide the Arabic or the English, tap to reveal, tap again for the next word.
 - Normal or IndoPak script.
 - By frequency (on at first): words the Quran repeats come up more often. Off: every different word has the same chance.
-- One choice of words at a time:
+- One of these at a time:
   - Top 500 words: the most frequent words, not counting function words.
   - Skip function words: leaves out small grammar words such as and, from, in, not, he, this, who and was.
   - Only function words.
-- 99 names of Allah: a list of its own. While it is on, the other choices are hidden.
+  - 99 names of Allah: a list of its own, so By frequency makes no difference to it.
 - Dark and light themes.
 - Keyboard: space or arrow keys (reveal / next), A (hide Arabic), E (hide English), I (IndoPak), F (by frequency), T (top 500), C (skip function words), O (only function words), N (names of Allah), D (theme).
 

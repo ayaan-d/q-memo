@@ -19,9 +19,10 @@
   let inChoice = null;   // choice -> whether word i belongs to it
   let pool = null;      // every word in play
   let decks = null;     // the same words, one list per written form
-  // The 99 names of Allah are a list of their own (data/names.json) and put the other choices aside
+  // The 99 names of Allah are a list of their own (data/names.json); turning them on turns the choices above off
   let namesOn = localStorage.getItem('q-memo-names') === '1';
   let names = null;
+  if (namesOn) choice = null;
   const cards = () => (namesOn && names ? names : words);
 
   // ===== DOM =====
@@ -38,7 +39,6 @@
   const $btnFrequency = document.getElementById('btn-frequency');
   const $choices = Object.fromEntries(['top', 'skip', 'only'].map((c) => [c, document.getElementById('btn-' + c)]));
   const $btnNames = document.getElementById('btn-names');
-  const $options = document.getElementById('options');
   const $btnTheme = document.getElementById('btn-theme');
   const $hint = document.getElementById('hint');
 
@@ -110,7 +110,6 @@
 
   function showSwitches() {
     $btnNames.setAttribute('aria-checked', namesOn);
-    $options.classList.toggle('names-only', namesOn);
     $btnFrequency.setAttribute('aria-checked', byFrequency);
     for (const [c, b] of Object.entries($choices)) b.setAttribute('aria-checked', c === choice);
   }
@@ -136,12 +135,20 @@
     }
   }
 
+  function saveChoice() {
+    localStorage.removeItem('q-memo-skip-common');
+    localStorage.setItem('q-memo-names', namesOn ? '1' : '0');
+    if (choice) localStorage.setItem('q-memo-choice', choice); else localStorage.removeItem('q-memo-choice');
+  }
+
   async function toggleNames() {
     namesOn = !namesOn;
-    localStorage.setItem('q-memo-names', namesOn ? '1' : '0');
+    if (namesOn) choice = null;
+    saveChoice();
     showSwitches();
     if (namesOn) await loadNames();
     if (!words.length) return;
+    await updateDeck();
     currentIndex = -1;
     showNext();
   }
@@ -149,11 +156,14 @@
   // turning one on turns the others off
   async function toggleChoice(c) {
     choice = choice === c ? null : c;
-    localStorage.removeItem('q-memo-skip-common');
-    if (choice) localStorage.setItem('q-memo-choice', choice); else localStorage.removeItem('q-memo-choice');
+    const hadNames = namesOn;
+    namesOn = false;
+    saveChoice();
     showSwitches();
+    if (hadNames) currentIndex = -1;
     if (!words.length) return;
     await updateDeck();
+    if (hadNames) return showNext();
     // don't leave a word on screen that was just left out
     if (choice && currentIndex >= 0 && !inChoice[choice](currentIndex)) showNext();
   }
@@ -319,8 +329,6 @@
       setIndopak(!useIndopak);
     } else if (e.key === 'n' || e.key === 'N') {
       toggleNames();
-    } else if (namesOn && 'ftco'.includes(e.key.toLowerCase())) {
-      // those switches are put aside while the names are on
     } else if (e.key === 'f' || e.key === 'F') {
       toggleFrequency();
     } else if ('tco'.includes(e.key.toLowerCase())) {
