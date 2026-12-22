@@ -204,6 +204,11 @@ body {
   color: var(--text-primary);
 }
 
+.switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .track {
   width: 32px;
   height: 18px;

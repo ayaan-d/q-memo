@@ -23,6 +23,8 @@
   let namesOn = localStorage.getItem('q-memo-names') === '1';
   let names = null;
   if (namesOn) choice = null;
+  // By frequency is always off for the top 500 and the names; the reader's own setting returns afterwards
+  const noFrequency = () => namesOn || choice === 'top';
   const cards = () => (namesOn && names ? names : words);
 
   // ===== DOM =====
@@ -67,7 +69,7 @@
       // By frequency: any word of the Quran, so repeated words come up more. Otherwise: any written form, then one of its places.
       if (cards() === names) idx = Math.floor(Math.random() * names.length);
       else if (!pool) idx = Math.floor(Math.random() * words.length);
-      else idx = byFrequency ? pick(pool) : pick(pick(decks));
+      else idx = byFrequency && !noFrequency() ? pick(pool) : pick(pick(decks));
     } while (idx === currentIndex);
     return idx;
   }
@@ -110,11 +112,13 @@
 
   function showSwitches() {
     $btnNames.setAttribute('aria-checked', namesOn);
-    $btnFrequency.setAttribute('aria-checked', byFrequency);
+    $btnFrequency.setAttribute('aria-checked', byFrequency && !noFrequency());
+    $btnFrequency.disabled = noFrequency();
     for (const [c, b] of Object.entries($choices)) b.setAttribute('aria-checked', c === choice);
   }
 
   async function toggleFrequency() {
+    if (noFrequency()) return;
     byFrequency = !byFrequency;
     localStorage.setItem('q-memo-frequency', byFrequency ? '1' : '0');
     showSwitches();
