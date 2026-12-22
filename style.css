@@ -122,6 +122,11 @@ body {
   user-select: none;
 }
 
+/* the same width for both names, so the bar doesn't move */
+#btn-indopak {
+  min-width: 80px;
+}
+
 .pill.active {
   background: var(--pill-active-bg);
   color: var(--pill-active-text);
@@ -291,6 +296,75 @@ body {
   }
 }
 
+/* ===== Stats ===== */
+
+#btn-stats {
+  font: 600 15px var(--font-sans);
+}
+
+#stats {
+  margin: auto;
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#stats::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+#stats h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+#stats table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+#stats th, #stats td {
+  padding: 7px 0 7px 10px;
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+#stats th:first-child, #stats td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+#stats tbody th {
+  white-space: nowrap;
+}
+
+#stats thead th {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+#stats tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+#stats p {
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+#btn-stats-close {
+  display: block;
+  margin: 14px 0 0 auto;
+}
+
 /* ===== Card Area ===== */
 
 #card-area {
@@ -439,7 +513,21 @@ body {
 
 @media (max-width: 360px) {
   .pill {
-    padding: 6px 11px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  #btn-indopak {
+    min-width: 66px;
+  }
+
+  #controls {
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -468,5 +556,12 @@ body {
   
   .english-text {
     font-size: 17px;
+  }
+}
+
+/* short screens: closer rows, so the card and the hint still fit */
+@media (max-height: 600px) {
+  .switch, .info {
+    height: 32px;
   }
 }

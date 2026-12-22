@@ -8,7 +8,7 @@
   let quizMode = null;
   // false = blurred, true = revealed
   let revealed = false;
-  // IndoPak spelling of each word, in the same order as words. Loaded when first turned on.
+  // IndoPak spelling of each word, in the same order as words. On unless the reader chose Uthmani.
   let indopak = null;
   let useIndopak = false;
   // Which cards come up. groups[i] is the written form of word i; decks holds the word numbers of each form still in play.
@@ -52,6 +52,7 @@
       words = await resp.json();
       await updateDeck();
       if (namesOn) await loadNames();
+      await scriptReady;   // so the first card doesn't change script after it appears
       $loading.classList.remove('visible');
       showNext();
     } catch (err) {
@@ -273,11 +274,16 @@
 
   // ===== IndoPak Script =====
   // The font and the text go together: the IndoPak font needs its own spelling.
+  function switchScript() {
+    localStorage.setItem('q-memo-script', useIndopak ? 'uthmani' : 'indopak');
+    setIndopak(!useIndopak);
+  }
+
   async function setIndopak(on) {
     useIndopak = on;
-    $btnIndopak.classList.toggle('active', on);
-    $btnIndopak.setAttribute('aria-pressed', on);
-    localStorage.setItem('q-memo-indopak', on ? '1' : '0');
+    // the button names the script on screen
+    $btnIndopak.textContent = on ? 'IndoPak' : 'Uthmani';
+    $btnIndopak.title = $btnIndopak.ariaLabel = on ? 'IndoPak script. Switch to Uthmani' : 'Uthmani script. Switch to IndoPak';
     if (on && !indopak) {
       try {
         const [resp] = await Promise.all([fetch('data/indopak.json'), document.fonts.load('46px IndoPak', 'ب')]);
@@ -306,8 +312,13 @@
 
   $btnAr.addEventListener('click', (e) => { e.stopPropagation(); setQuizMode('arabic'); });
   $btnEn.addEventListener('click', (e) => { e.stopPropagation(); setQuizMode('english'); });
-  $btnIndopak.addEventListener('click', (e) => { e.stopPropagation(); setIndopak(!useIndopak); });
+  $btnIndopak.addEventListener('click', (e) => { e.stopPropagation(); switchScript(); });
   $btnTheme.addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
+
+  const $stats = document.getElementById('stats');
+  document.getElementById('btn-stats').addEventListener('click', () => $stats.showModal());
+  document.getElementById('btn-stats-close').addEventListener('click', () => $stats.close());
+  $stats.addEventListener('click', (e) => { if (e.target === $stats) $stats.close(); });   // a tap outside it
 
   $btnFrequency.addEventListener('click', toggleFrequency);
   for (const [c, b] of Object.entries($choices)) b.addEventListener('click', () => toggleChoice(c));
@@ -321,7 +332,7 @@
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || $stats.open) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
       e.preventDefault();
       handleTap();
@@ -329,8 +340,10 @@
       setQuizMode('arabic');
     } else if (e.key === 'e' || e.key === 'E') {
       setQuizMode('english');
+    } else if (e.key === '?') {
+      $stats.showModal();
     } else if (e.key === 'i' || e.key === 'I') {
-      setIndopak(!useIndopak);
+      switchScript();
     } else if (e.key === 'n' || e.key === 'N') {
       toggleNames();
     } else if (e.key === 'f' || e.key === 'F') {
@@ -357,7 +370,7 @@
   $btnEn.classList.add('neutral');
 
   showSwitches();
-  if (localStorage.getItem('q-memo-indopak') === '1') setIndopak(true);
+  const scriptReady = setIndopak(localStorage.getItem('q-memo-script') !== 'uthmani');
 
   loadWords();
 })();
