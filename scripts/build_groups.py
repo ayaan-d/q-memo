@@ -1,4 +1,4 @@
-"""Build data/groups.json from data/words.json, for the "Frequency" and "Skip common" switches.
+"""Build data/groups.json from data/words.json, for the "Frequency" and "Skip function words" switches.
 
 Usage: python scripts/build_groups.py   (add -v to list the words that count as common)
 Output: {"g": [group of each word, in the order of words.json], "common": [groups that are function words]}

@@ -6,9 +6,9 @@ Flashcards for learning Quran vocabulary, one word at a time.
 - Quiz mode: hide the Arabic or the English, tap to reveal, tap again for the next word.
 - Normal or IndoPak script.
 - By frequency (on at first): words the Quran repeats come up more often. Off: every different word has the same chance.
-- Skip common words: leaves out function words such as and, from, in, not, he, this, who and was.
+- Skip function words: leaves out small grammar words such as and, from, in, not, he, this, who and was.
 - Dark and light themes.
-- Keyboard: space or arrow keys (reveal / next), A (hide Arabic), E (hide English), I (IndoPak), F (by frequency), C (skip common words), D (theme).
+- Keyboard: space or arrow keys (reveal / next), A (hide Arabic), E (hide English), I (IndoPak), F (by frequency), C (skip function words), D (theme).
 
 ## Run
 
